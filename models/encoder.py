@@ -1,13 +1,20 @@
-from re import X
+import os
+from pathlib import Path
+
 import torch
 import torch.nn as nn
 import torchvision
 import torch.nn.functional as F
 
-"""
-Pretrained Model: ResNet50
-Pretrained on Dataset: COCO and ResNet
-"""
+
+_CHECKPOINTS = Path(__file__).resolve().parents[1] / "checkpoints"
+
+
+def _load_checkpoint(filename):
+    path = _CHECKPOINTS / filename
+    if filename == "deeplabv3_resnet50_coco-cd0a2569.pth" and os.getenv("APP_ENCODER_WEIGHTS"):
+        path = Path(os.environ["APP_ENCODER_WEIGHTS"]).expanduser()
+    return torch.load(path, map_location="cpu", weights_only=True)
 
 
 class Res50Encoder(nn.Module):
@@ -16,19 +23,17 @@ class Res50Encoder(nn.Module):
     modify the 'downsample' component in layer2 and/or layer3 and/or layer4 as the vanilla Resnet
     """
 
-    def __init__(self, replace_stride_with_dilation=None, pretrained_weights='resnet50'):
+    def __init__(self, replace_stride_with_dilation=None, pretrained_weights='COCO'):
         super().__init__()
         # using pretrained model's weights
         if pretrained_weights == 'COCO':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/deeplabv3_resnet50_coco-cd0a2569.pth", map_location='cpu')  # pretrained on COCO
+            self.pretrained_weights = _load_checkpoint("deeplabv3_resnet50_coco-cd0a2569.pth")
         elif pretrained_weights == 'ImageNet':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/resnet50-19c8e357.pth", map_location='cpu')  # pretrained on ImageNet
+            self.pretrained_weights = _load_checkpoint("resnet50-19c8e357.pth")
         else:
             self.pretrained_weights = pretrained_weights
 
-        _model = torchvision.models.resnet.resnet50(pretrained=False,
+        _model = torchvision.models.resnet.resnet50(weights=None,
                                                     replace_stride_with_dilation=replace_stride_with_dilation)
         self.backbone = nn.ModuleDict()
         for dic, m in _model.named_children():
@@ -104,17 +109,13 @@ class Res50Encoder_(nn.Module):
         super().__init__()
         # using pretrained model's weights
         if pretrained_weights == 'deeplabv3':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/deeplabv3_resnet50_coco-cd0a2569.pth",
-                map_location='cpu')  # pretrained on COCO
+            self.pretrained_weights = _load_checkpoint("deeplabv3_resnet50_coco-cd0a2569.pth")
         elif pretrained_weights == 'resnet50':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/resnet50-19c8e357.pth",
-                map_location='cpu')  # pretrained on ImageNet
+            self.pretrained_weights = _load_checkpoint("resnet50-19c8e357.pth")
         else:
             self.pretrained_weights = pretrained_weights
 
-        _model = torchvision.models.resnet.resnet50(pretrained=False,
+        _model = torchvision.models.resnet.resnet50(weights=None,
                                                     replace_stride_with_dilation=replace_stride_with_dilation)
         self.backbone = nn.ModuleDict()
         for dic, m in _model.named_children():
@@ -182,17 +183,13 @@ class Res101Encoder(nn.Module):
         super().__init__()
         # using pretrained model's weights
         if pretrained_weights == 'COCO':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/deeplabv3_resnet101_coco-586e9e4e.pth",
-                map_location='cpu')  # pretrained on COCO
+            self.pretrained_weights = _load_checkpoint("deeplabv3_resnet101_coco-586e9e4e.pth")
         elif pretrained_weights == 'ImageNet':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/resnet101-63fe2227.pth",
-                map_location='cpu')  # pretrained on ImageNet
+            self.pretrained_weights = _load_checkpoint("resnet101-63fe2227.pth")
         else:
             self.pretrained_weights = pretrained_weights
 
-        _model = torchvision.models.resnet.resnet50(pretrained=False,
+        _model = torchvision.models.resnet.resnet50(weights=None,
                                                     replace_stride_with_dilation=replace_stride_with_dilation)
         self.backbone = nn.ModuleDict()
         for dic, m in _model.named_children():
@@ -265,15 +262,13 @@ class Res50Encoder_frozenE(nn.Module):
         super().__init__()
         # using pretrained model's weights
         if pretrained_weights == 'COCO':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/deeplabv3_resnet50_coco-cd0a2569.pth", map_location='cpu')  # pretrained on COCO
+            self.pretrained_weights = _load_checkpoint("deeplabv3_resnet50_coco-cd0a2569.pth")
         elif pretrained_weights == 'ImageNet':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/resnet50-19c8e357.pth", map_location='cpu')  # pretrained on ImageNet
+            self.pretrained_weights = _load_checkpoint("resnet50-19c8e357.pth")
         else:
             self.pretrained_weights = pretrained_weights
 
-        _model = torchvision.models.resnet.resnet50(pretrained=False,
+        _model = torchvision.models.resnet.resnet50(weights=None,
                                                     replace_stride_with_dilation=replace_stride_with_dilation)
         self.backbone = nn.ModuleDict()
         for dic, m in _model.named_children():
@@ -348,17 +343,13 @@ class Res101Encoder_frozenE(nn.Module):
         super().__init__()
         # using pretrained model's weights
         if pretrained_weights == 'COCO':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/deeplabv3_resnet101_coco-586e9e4e.pth",
-                map_location='cpu')  # pretrained on COCO
+            self.pretrained_weights = _load_checkpoint("deeplabv3_resnet101_coco-586e9e4e.pth")
         elif pretrained_weights == 'ImageNet':
-            self.pretrained_weights = torch.load(
-                "/home/cs4007/data/zyz/CDFSMIS/checkpoints/resnet101-63fe2227.pth",
-                map_location='cpu')  # pretrained on ImageNet
+            self.pretrained_weights = _load_checkpoint("resnet101-63fe2227.pth")
         else:
             self.pretrained_weights = pretrained_weights
 
-        _model = torchvision.models.resnet.resnet50(pretrained=False,
+        _model = torchvision.models.resnet.resnet50(weights=None,
                                                     replace_stride_with_dilation=replace_stride_with_dilation)
         self.backbone = nn.ModuleDict()
         for dic, m in _model.named_children():

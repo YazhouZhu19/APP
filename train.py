@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-For Evaluation
+Training
 Extended from ADNet code by Hansen et al.
 """
 import shutil
@@ -8,7 +8,6 @@ import shutil
 import torch.backends.cudnn as cudnn
 import torch.nn as nn
 import torch.optim
-from sklearn.metrics import accuracy_score
 from torch.optim.lr_scheduler import MultiStepLR
 from torch.utils.data import DataLoader
 
@@ -16,13 +15,6 @@ from config import ex
 from dataloaders.datasets import TrainDataset as TrainDataset
 from models.cdfs import FewShotSeg
 from utils import *
-
-
-def pixel_accuracy(pred, label):
-    pred_flatten = pred.flatten()
-    label_flatten = label.flatten()
-    accuracy = accuracy_score(label_flatten, pred_flatten)
-    return accuracy
 
 
 @ex.automain
@@ -44,9 +36,10 @@ def main(_run, _config, _log):
         _log.handlers.append(file_handler)
         _log.info(f'Run "{_config["exp_str"]}" with ID "{_run.observers[0].dir[-1]}"')
 
-    # Deterministic setting for reproduciablity.
+    # Seed episode sampling and prototype channel selection.
     if _config['seed'] is not None:
         random.seed(_config['seed'])
+        np.random.seed(_config['seed'])
         torch.manual_seed(_config['seed'])
         torch.cuda.manual_seed_all(_config['seed'])
         cudnn.deterministic = True
@@ -54,7 +47,9 @@ def main(_run, _config, _log):
     # Enable cuDNN benchmark mode to select the fastest convolution algorithm.
     cudnn.enabled = True
     cudnn.benchmark = True
-    torch.cuda.set_device(device=_config['gpu_id'])
+    device = torch.device("cuda", _config["gpu_id"]) if torch.cuda.is_available() else torch.device("cpu")
+    if device.type == "cuda":
+        torch.cuda.set_device(device)
     torch.set_num_threads(1)
 
     _log.info(f'Create model...')
@@ -76,7 +71,7 @@ def main(_run, _config, _log):
         # 'classnames': _config['classnames'],
     }
     model = FewShotSeg(model_config)
-    model = model.cuda()
+    model = model.to(device)
     model.train()
 
     _log.info(f'Set optimizer...')
@@ -85,7 +80,7 @@ def main(_run, _config, _log):
                      range(_config['n_steps'] // _config['max_iters_per_load'] - 1)]
     scheduler = MultiStepLR(optimizer, milestones=lr_milestones, gamma=_config['lr_step_gamma'])
 
-    my_weight = torch.FloatTensor([0.1, 1.0]).cuda()
+    my_weight = torch.FloatTensor([0.1, 1.0]).to(device)
     criterion = nn.NLLLoss(ignore_index=255, weight=my_weight)
     # criterion = nn.CrossEntropyLoss()
 
@@ -126,17 +121,20 @@ def main(_run, _config, _log):
         for _, sample in enumerate(train_loader):
 
             # Prepare episode data.
-            support_images = [[shot.float().cuda() for shot in way]
+            support_images = [[shot.float().to(device) for shot in way]
                               for way in sample['support_images']]
-            support_fg_mask = [[shot.float().cuda() for shot in way]
+            support_fg_mask = [[shot.float().to(device) for shot in way]
                                for way in sample['support_fg_labels']]
 
 
-            query_images = [query_image.float().cuda() for query_image in sample['query_images']]
-            query_labels = torch.cat([query_label.long().cuda() for query_label in sample['query_labels']], dim=0)
+            query_images = [query_image.float().to(device) for query_image in sample['query_images']]
+            query_labels = torch.cat([query_label.long().to(device) for query_label in sample['query_labels']], dim=0)
 
             # Compute outputs and losses.
-            query_pred, loss_wt_spt_1, loss_wt_qry_1, loss_wt_spt_2, loss_wt_qry_2  = model(support_images, support_fg_mask, query_images, query_labels, opt=optimizer, train=True)
+            # The released objective uses the query and four whitening terms.
+            query_pred, loss_wt_spt_1, loss_wt_qry_1, loss_wt_spt_2, loss_wt_qry_2, _, _ = model(
+                support_images, support_fg_mask, query_images, query_labels, opt=optimizer, train=True
+            )
 
             query_loss = criterion(torch.log(torch.clamp(query_pred, torch.finfo(torch.float32).eps,
                                                          1 - torch.finfo(torch.float32).eps)), query_labels)
@@ -152,7 +150,7 @@ def main(_run, _config, _log):
             scheduler.step()
 
             # Log loss
-            query_loss = query_loss.detach().data.cpu().numpy()
+            query_loss = query_loss.item()
 
             loss_values.append(query_loss)
 

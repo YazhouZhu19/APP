@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use APP in your research, please cite the published article."
+title: "APP — Adversarial Prototypical Perturbation for Cross-domain Few-shot Medical Image Segmentation"
+type: software
+repository-code: "https://github.com/YazhouZhu19/APP"
+authors:
+  - family-names: Zhu
+    given-names: Yazhou
+    orcid: "https://orcid.org/0000-0002-7537-5945"
+preferred-citation:
+  type: article
+  title: "Adversarial Prototypical Perturbation for Cross-domain Few-shot Medical Image Segmentation"
+  authors:
+    - family-names: Zhu
+      given-names: Yazhou
+      orcid: "https://orcid.org/0000-0002-7537-5945"
+    - family-names: Wang
+      given-names: Shidong
+    - family-names: Xin
+      given-names: Tong
+    - family-names: Zhang
+      given-names: Haofeng
+  journal: "ACM Transactions on Multimedia Computing, Communications, and Applications"
+  year: 2026
+  volume: 22
+  issue: 8
+  start: 1
+  end: 27
+  doi: "10.1145/3832315"
+  url: "https://doi.org/10.1145/3832315"

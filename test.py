@@ -33,9 +33,10 @@ def main(_run, _config, _log):
         _log.handlers.append(file_handler)
         _log.info(f'Run "{_config["exp_str"]}" with ID "{_run.observers[0].dir[-1]}"')
 
-    # Deterministic setting for reproduciablity.
+    # Seed episode sampling and prototype channel selection.
     if _config['seed'] is not None:
         random.seed(_config['seed'])
+        np.random.seed(_config['seed'])
         torch.manual_seed(_config['seed'])
         torch.cuda.manual_seed_all(_config['seed'])
         cudnn.deterministic = True
@@ -43,7 +44,9 @@ def main(_run, _config, _log):
     # Enable cuDNN benchmark mode to select the fastest convolution algorithm.
     cudnn.enabled = True
     cudnn.benchmark = True
-    torch.cuda.set_device(device=_config['gpu_id'])
+    device = torch.device("cuda", _config["gpu_id"]) if torch.cuda.is_available() else torch.device("cpu")
+    if device.type == "cuda":
+        torch.cuda.set_device(device)
     torch.set_num_threads(1)
 
     _log.info(f'Create model...')
@@ -60,9 +63,11 @@ def main(_run, _config, _log):
         'OPTIM': _config['OPTIM'],
         'PROMPT_INIT': _config['PROMPT_INIT'],
     }
-    model = FewShotSeg(model_config)
-    model.cuda()
-    model.load_state_dict(torch.load(_config['reload_model_path'], map_location='cpu'), strict=False)
+    if not _config['reload_model_path']:
+        raise ValueError("Provide an APP snapshot with reload_model_path=path/to/model.pth")
+    model = FewShotSeg(model_config, pretrained_weights=None)
+    model.load_state_dict(torch.load(_config['reload_model_path'], map_location='cpu', weights_only=True))
+    model.to(device)
 
     _log.info(f'Load data...')
     data_config = {
@@ -115,9 +120,9 @@ def main(_run, _config, _log):
             model.eval()
 
             # Unpack support data.
-            support_image = [support_sample['image'][[i]].float().cuda() for i in
+            support_image = [support_sample['image'][[i]].float().to(device) for i in
                              range(support_sample['image'].shape[0])]  
-            support_fg_mask = [support_sample['label'][[i]].float().cuda() for i in
+            support_fg_mask = [support_sample['label'][[i]].float().to(device) for i in
                                range(support_sample['image'].shape[0])]  
 
             # Loop through query volumes.
@@ -126,7 +131,7 @@ def main(_run, _config, _log):
             for i, sample in enumerate(test_loader):  # this "for" loops 4 times
 
                 # Unpack query data.
-                query_image = [sample['image'][i].float().cuda() for i in
+                query_image = [sample['image'][i].float().to(device) for i in
                                range(sample['image'].shape[0])] 
                 query_label = sample['label'].long() 
                 query_id = sample['id'][0].split('image_')[1][:-len('.nii.gz')]
@@ -142,10 +147,12 @@ def main(_run, _config, _log):
                     support_image_s = [support_image[sub_chunck]]  
                     support_fg_mask_s = [support_fg_mask[sub_chunck]] 
                     query_image_s = query_image[0][idx_[sub_chunck]:idx_[sub_chunck + 1]]  
+                    if query_image_s.shape[0] == 0:
+                        continue
                     query_pred_s = []
                     for i in range(query_image_s.shape[0]):
-                        _pred_s, _, _= model([support_image_s], [support_fg_mask_s], [query_image_s[[i]]],
-                                           _, _, train=False)  
+                        _pred_s = model([support_image_s], [support_fg_mask_s], [query_image_s[[i]]],
+                                        None, None, train=False)[0]
                         query_pred_s.append(_pred_s)
                     query_pred_s = torch.cat(query_pred_s, dim=0)
                     query_pred_s = query_pred_s.argmax(dim=1).cpu()  
@@ -158,12 +165,12 @@ def main(_run, _config, _log):
                 _log.info(
                     f'Tested query volume: {sample["id"][0][len(_config["path"][_config["dataset"]]["data_dir"]):]}.')
                 _log.info(f'Dice score: {scores.patient_dice[-1].item()}')
-                _log.info(f'HD95 score: {scores.patient_hausdorff[-1]}')
+                _log.info(f'Hausdorff (voxel indices) score: {scores.patient_hausdorff[-1]}')
 
                 # Save predictions.
                 file_name = os.path.join(f'{_run.observers[0].dir}/interm_preds',
                                          f'prediction_{query_id}_{label_name}.nii.gz')
-                itk_pred = sitk.GetImageFromArray(query_pred)
+                itk_pred = sitk.GetImageFromArray(query_pred.numpy())
                 sitk.WriteImage(itk_pred, file_name, True)
                 _log.info(f'{query_id} has been saved. ')
 
@@ -180,7 +187,7 @@ def main(_run, _config, _log):
     _log.info(f'Final results...')
     _log.info(f'Mean IoU: {class_iou}')
     _log.info(f'Mean Dice: {class_dice}')
-    _log.info(f'Mean HD95: {class_hd}')
+    _log.info(f'Mean Hausdorff (voxel indices): {class_hd}')
 
 
     def dict_Avg(Dict):
@@ -194,7 +201,7 @@ def main(_run, _config, _log):
         file.write(str(value))
 
     _log.info(f'Whole mean Dice: {dict_Avg(class_dice)}')
-    _log.info(f'Whole mean HD95: {dict_Avg(class_hd)}')
+    _log.info(f'Whole mean Hausdorff (voxel indices): {dict_Avg(class_hd)}')
 
     _log.info(f'End of validation.')
     return 1

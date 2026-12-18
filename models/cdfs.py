@@ -1,16 +1,11 @@
-"""
-encoder resnet50, GNN geometrical feature extractor, feature transform operation
-"""
+"""Adversarial prototypical perturbation for few-shot segmentation."""
 import random
 
 import numpy as np
-import cv2
-import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from .encoder_1 import Res50Encoder
-from .detection_head import *
+from .encoder import Res50Encoder
 
 
 class ChannelAttention(nn.Module):
@@ -34,16 +29,12 @@ class ChannelAttention(nn.Module):
 
 class FewShotSeg(nn.Module):
 
-    def __init__(self, args):
+    def __init__(self, args, *, pretrained_weights="COCO"):
         super().__init__()
 
-        # Encoder
+        # Pass None to initialize without an external checkpoint.
         self.encoder = Res50Encoder(replace_stride_with_dilation=[True, True, False],
-                                    pretrained_weights="COCO")  # or "ImageNet"
-        if torch.cuda.is_available():
-            self.device = torch.device("cuda")
-        else:
-            self.device = torch.device("cpu")
+                                    pretrained_weights=pretrained_weights)
 
         self.scaler = 20.0
         self.args = args
@@ -52,7 +43,7 @@ class FewShotSeg(nn.Module):
         self.fg_sampler = np.random.RandomState(1289)
 
 
-        self.criterion = nn.NLLLoss(ignore_index=255, weight=torch.FloatTensor([0.1, 1.0]).cuda())
+        self.criterion = nn.NLLLoss(ignore_index=255, weight=torch.tensor([0.1, 1.0]))
         self.margin = 0.
 
         self.channel = nn.Conv2d(in_channels=507, out_channels=512, kernel_size=1, stride=1)
@@ -116,13 +107,13 @@ class FewShotSeg(nn.Module):
         self.thresh_pred_ = [self.t_ for _ in range(self.n_ways)]
 
         outputs_qry = []
-        loss_wt_spt_1 = torch.zeros(1).to(self.device)
-        loss_wt_qry_1 = torch.zeros(1).to(self.device)
-        loss_wt_spt_2 = torch.zeros(1).to(self.device)
-        loss_wt_qry_2 = torch.zeros(1).to(self.device)
+        loss_wt_spt_1 = img_fts.new_zeros(1)
+        loss_wt_qry_1 = img_fts.new_zeros(1)
+        loss_wt_spt_2 = img_fts.new_zeros(1)
+        loss_wt_qry_2 = img_fts.new_zeros(1)
 
-        align_loss = torch.zeros(1).to(self.device)
-        mse_loss = torch.zeros(1).to(self.device)
+        align_loss = img_fts.new_zeros(1)
+        mse_loss = img_fts.new_zeros(1)
 
         for epi in range(supp_bs):
 
@@ -175,7 +166,7 @@ class FewShotSeg(nn.Module):
                     # index = torch.randint(0, len(self.epsilon_list), (1,))[0]
                     # epsilon = self.epsilon_list[index]
                     selected_values = random.choices(self.epsilon_list, k=512)
-                    epsilon = torch.tensor(selected_values, dtype=torch.float32).unsqueeze(0).to(self.device)
+                    epsilon = img_fts.new_tensor(selected_values).unsqueeze(0)
 
                     # *** the first stage attack *** #
                     adv_spt_fg_proto = [self.fgsm_attack(spt_fg_proto[way], epsilon,
@@ -520,7 +511,6 @@ class FewShotSeg(nn.Module):
 
     def Whitening(self, feature_perturbed, feature_original):
 
-        loss_wt = torch.zeros(1).to(self.device)
         # gram matrix
         # gram_a = torch.mm(feature_perturbed.t(), feature_perturbed)
         # gram_b = torch.mm(feature_original.t(), feature_original)
@@ -536,7 +526,7 @@ class FewShotSeg(nn.Module):
             reassigned_labels[labels == idx] = i + 1
 
         cluster_map = reassigned_labels.view(512, 512)
-        mask = torch.where(cluster_map == 1, torch.tensor(1).cuda(), torch.tensor(0).cuda())
+        mask = cluster_map == 1
 
         map_masked = absolute_difference_map * mask
 
@@ -545,7 +535,7 @@ class FewShotSeg(nn.Module):
         off_diag_sum = torch.sum(torch.abs(map_masked), dim=(1, 2), keepdim=True) - self.margin
         off_diag_sum = torch.torch.clamp(off_diag_sum, min=1e-5)
 
-        reversal_i = torch.ones(512, 512).triu(diagonal=1).cuda()
+        reversal_i = torch.ones(512, 512, device=feature_original.device).triu(diagonal=1)
         num_off_diagonal = torch.sum(reversal_i)
         num_off_diagonal = torch.clamp(num_off_diagonal, min=1e-5)
 
@@ -559,7 +549,7 @@ class FewShotSeg(nn.Module):
         eps = 1e-5
         B, C = f_map.shape  # feature size (B X C), here B is 1 and C is 512
         if eye is None:
-            eye = torch.eye(C).cuda()
+            eye = torch.eye(C, device=f_map.device)
 
         # Reshape f_map to a 3D tensor with a new dimension of size 1
         # Now f_map has a shape of B X C X 1
@@ -604,7 +594,7 @@ class FewShotSeg(nn.Module):
         pred_mask = torch.stack(binary_masks, dim=0).float()  # (1 + Wa) x N x H' x W'
 
         # Compute the support loss
-        loss = torch.zeros(1).to(self.device)
+        loss = pred.new_zeros(1)
         for way in range(n_ways):
             if way in skip_ways:
                 continue
@@ -645,7 +635,7 @@ class FewShotSeg(nn.Module):
         pred_mask = torch.stack(binary_masks, dim=0).float()  # (1 + Wa) x N x H' x W'
 
         # Compute the support loss
-        loss_sim = torch.zeros(1).to(self.device)
+        loss_sim = pred.new_zeros(1)
         for way in range(n_ways):
             if way in skip_ways:
                 continue

@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Local volumes, weights and experimental outputs
+/data/*
+!/data/README.md
+/checkpoints/*
+!/checkpoints/README.md
+*.nii
+*.nii.gz
+*.pth
+*.pt
+/runs/
+/results/
+/exps_train_on_*/
+/loss_values.txt
+/results.txt
+/sum_values_*.txt
