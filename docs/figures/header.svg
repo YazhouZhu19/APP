@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1200 192" width="1200" height="192" role="img" aria-labelledby="title">
+  <title id="title">APP · ACM TOMM · 2026</title>
+  <defs>
+    <linearGradient id="paper" x2="1" y2=".25">
+      <stop stop-color="#08182c"/>
+      <stop offset=".58" stop-color="#0c2d44"/>
+      <stop offset="1" stop-color="#10243c"/>
+    </linearGradient>
+    <linearGradient id="ink" x2=".85" y2=".8">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#c1f7f5"/>
+    </linearGradient>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1.05" fill="#c9f3ff" opacity=".27"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".3" stop-color="white"/>
+    </linearGradient>
+    <mask id="edge">
+      <rect x="632" width="568" height="192" fill="url(#fade)"/>
+    </mask>
+    <path id="a" vector-effect="non-scaling-stroke"
+          d="M-92-20C-70-60-14-41 15-55S103-106 113-50S64-9 50 33C37 71-14 63-52 44S-117 24-92-20Z"/>
+    <path id="b" vector-effect="non-scaling-stroke"
+          d="M-111 16C-99-12-49-9-43-44C-34-97 46-66 77-54S118-14 95 15C72 44 30 29-21 66S-125 51-111 16Z"/>
+    <g id="field" fill="none" stroke-width="1.15">
+      <use xlink:href="#a" transform="scale(.24)"/>
+      <use xlink:href="#a" transform="scale(.37) rotate(2)"/>
+      <use xlink:href="#a" transform="scale(.50) rotate(4)"/>
+      <use xlink:href="#a" transform="scale(.63) rotate(6)"/>
+      <use xlink:href="#a" transform="scale(.76) rotate(8)" opacity=".85"/>
+      <use xlink:href="#a" transform="scale(.89) rotate(10)" opacity=".78"/>
+      <use xlink:href="#a" transform="scale(1.02) rotate(12)" opacity=".72"/>
+      <use xlink:href="#a" transform="scale(1.15) rotate(14)" opacity=".66"/>
+      <use xlink:href="#a" transform="scale(1.28) rotate(16)" opacity=".60"/>
+      <use xlink:href="#a" transform="scale(1.41) rotate(18)" opacity=".54"/>
+      <use xlink:href="#a" transform="scale(1.54) rotate(20)" opacity=".48"/>
+      <use xlink:href="#a" transform="scale(1.67) rotate(22)" opacity=".42"/>
+      <use xlink:href="#a" transform="scale(1.80) rotate(24)" opacity=".36"/>
+      <use xlink:href="#a" transform="scale(1.93) rotate(26)" opacity=".30"/>
+      <use xlink:href="#a" transform="scale(2.06) rotate(28)" opacity=".24"/>
+      <use xlink:href="#a" transform="scale(2.19) rotate(30)" opacity=".18"/>
+      <use xlink:href="#a" transform="scale(2.32) rotate(32)" opacity=".12"/>
+    </g>
+    <g id="point">
+      <circle r="13" opacity=".36"/>
+      <circle r="7" stroke="#0a2339" stroke-width="3"/>
+    </g>
+  </defs>
+  <rect width="1200" height="192" rx="12" fill="url(#paper)"/>
+  <g mask="url(#edge)">
+    <rect width="1200" height="192" fill="url(#grid)"/>
+    <use xlink:href="#field" transform="translate(792 122) rotate(-19)" stroke="#50e0cf"/>
+    <g transform="translate(1051 63)" fill="none" stroke="#8ab5fb" stroke-width="1.15">
+      <use xlink:href="#b" transform="scale(.25)"/>
+      <use xlink:href="#b" transform="scale(.38) rotate(-2)"/>
+      <use xlink:href="#b" transform="scale(.51) rotate(-4)"/>
+      <use xlink:href="#b" transform="scale(.64) rotate(-6)"/>
+      <use xlink:href="#b" transform="scale(.77) rotate(-8)" opacity=".85"/>
+      <use xlink:href="#b" transform="scale(.90) rotate(-10)" opacity=".78"/>
+      <use xlink:href="#b" transform="scale(1.03) rotate(-12)" opacity=".72"/>
+      <use xlink:href="#b" transform="scale(1.16) rotate(-14)" opacity=".66"/>
+      <use xlink:href="#b" transform="scale(1.29) rotate(-16)" opacity=".60"/>
+      <use xlink:href="#b" transform="scale(1.42) rotate(-18)" opacity=".54"/>
+      <use xlink:href="#b" transform="scale(1.55) rotate(-20)" opacity=".48"/>
+      <use xlink:href="#b" transform="scale(1.68) rotate(-22)" opacity=".42"/>
+      <use xlink:href="#b" transform="scale(1.81) rotate(-24)" opacity=".36"/>
+      <use xlink:href="#b" transform="scale(1.94) rotate(-26)" opacity=".30"/>
+      <use xlink:href="#b" transform="scale(2.07) rotate(-28)" opacity=".24"/>
+      <use xlink:href="#b" transform="scale(2.20) rotate(-30)" opacity=".18"/>
+      <use xlink:href="#b" transform="scale(2.33) rotate(-32)" opacity=".12"/>
+    </g>
+    <path d="M792 122L880 60 958 116 1051 63" fill="none" stroke="#ffe0a1" stroke-width="2.4" stroke-dasharray="5 5"/>
+    <use xlink:href="#point" x="792" y="122" fill="#74fff0"/>
+    <use xlink:href="#point" x="880" y="60" fill="#ffd18e"/>
+    <use xlink:href="#point" x="958" y="116" fill="#ffd18e"/>
+    <use xlink:href="#point" x="1051" y="63" fill="#bad7ff"/>
+  </g>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <text x="48" y="140" fill="url(#ink)" font-size="126" font-weight="800" letter-spacing="-6">APP</text>
+    <path d="M336 51V141" stroke="#90d2dc" opacity=".55" stroke-width="1.5"/>
+    <text x="375" y="89" fill="#e6f5ff" font-weight="700" font-size="35" letter-spacing="2">ACM TOMM</text>
+    <text x="377" y="131" fill="#74e1d6" font-size="22" font-weight="500" letter-spacing="2.4">2026 · VOL. 22 · NO. 8</text>
+  </g>
+</svg>
