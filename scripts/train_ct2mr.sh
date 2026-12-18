@@ -1,49 +1,12 @@
-#!/bin/bash
-# train a model to segment abdominal MRI (T2 fold of CHAOS challenge)
-GPUID1=0
-export CUDA_VISIBLE_DEVICES=$GPUID1
-
-###### Shared configs ######
-DATASET='ABDOMEN_CT'
-NWORKER=16
-RUNS=1
-ALL_EV=(0 1 2 3 4) # 5-fold cross validation (0, 1, 2, 3, 4)
-EXCLUDE_LABEL=[1,6] 
-TEST=1236   # flag for folder name, '1234' for not excluding any labels,  '14' for excluding label [2,3], '23' for excluding label [1,4]
-USE_GT=False
-###### Training configs ######
-NSTEP=45001
-DECAY=0.98
-
-MAX_ITER=3000 # defines the size of an epoch
-SNAPSHOT_INTERVAL=1000 # interval for saving snapshot
-SEED=2021
-
-echo ========================================================================
-
-for EVAL_FOLD in "${ALL_EV[@]}"
-do
-  PREFIX="train_${DATASET}_cv${EVAL_FOLD}"
-  echo $PREFIX
-  LOGDIR="./exps_train_on_${DATASET}"
-
-  if [ ! -d $LOGDIR ]
-  then
-    mkdir -p $LOGDIR
-  fi
-
-  python3 train.py with \
-  mode='train' \
-  dataset=$DATASET \
-  num_workers=$NWORKER \
-  n_steps=$NSTEP \
-  eval_fold=$EVAL_FOLD \
-  test_label=$TEST_LABEL \
-  exclude_label=$EXCLUDE_LABEL \
-  use_gt=$USE_GT \
-  max_iters_per_load=$MAX_ITER \
-  seed=$SEED \
-  save_snapshot_every=$SNAPSHOT_INTERVAL \
-  lr_step_gamma=$DECAY \
-  path.log_dir=$LOGDIR
+#!/usr/bin/env bash
+# Train one source model per requested fold. With no arguments, train all five.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $# -eq 0 ]]; then set -- 0 1 2 3 4; fi
+for fold in "$@"; do
+    [[ $fold =~ ^[0-4]$ ]] || { echo "Expected a fold from 0 to 4" >&2; exit 2; }
+    python train.py with mode=train dataset=ABDOMEN_CT eval_fold="$fold" \
+        'exclude_label=[1,6]' use_gt=False num_workers="${NUM_WORKERS:-0}" \
+        n_steps=45000 max_iters_per_load=3000 seed=2021 \
+        save_snapshot_every=1000 lr_step_gamma=0.98 path.log_dir=./exps_train_on_ABDOMEN_CT
 done

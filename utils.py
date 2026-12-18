@@ -128,8 +128,8 @@ class Scores_new():
         self.patient_dice.append(2 * tp / (2 * tp + fp + fn))
         self.patient_iou.append(tp / (tp + fp + fn))
 
-        # 计算95% Hausdorff Distance
-        hausdorff_dist = self.compute_95_hausdorff(preds, label)
+        # Symmetric Hausdorff distance in voxel indices
+        hausdorff_dist = self.compute_hausdorff(preds, label)
         self.patient_hausdorff.append(hausdorff_dist)
 
         self.TP += tp
@@ -137,7 +137,7 @@ class Scores_new():
         self.FP += fp
         self.FN += fn
 
-    def compute_95_hausdorff(self, pred, label):
+    def compute_hausdorff(self, pred, label):
         pred = pred.cpu().numpy()
         label = label.cpu().numpy()
 
